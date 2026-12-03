@@ -188,20 +188,28 @@ class SpreadsheetViewerViewModelTest {
     }
 
     @Test
-    fun fontScale_increaseAndDecrease_boundedProperly() = testScope.runTest {
+    fun fontScale_pinchAndReset_boundedProperly() = testScope.runTest {
         val tempFile = File.createTempFile("test_sheet", ".xlsx")
         val repo = FakeOfficeRepository(fakeDocument)
         val viewModel = SpreadsheetViewerViewModel(tempFile.absolutePath, repo)
 
         advanceUntilIdle()
 
-        viewModel.increaseFontScale()
+        viewModel.scaleFontBy(1.3f)
         var success = viewModel.uiState.value as SpreadsheetViewerUiState.Success
-        assertTrue(success.fontScale > 1.0f)
+        assertEquals(1.3f, success.fontScale, 0.01f)
 
-        viewModel.decreaseFontScale()
+        viewModel.scaleFontBy(4.0f)
+        success = viewModel.uiState.value as SpreadsheetViewerUiState.Success
+        assertEquals(2.0f, success.fontScale, 0.01f)
+
+        viewModel.resetFontScale()
         success = viewModel.uiState.value as SpreadsheetViewerUiState.Success
         assertEquals(1.0f, success.fontScale, 0.01f)
+
+        viewModel.scaleFontBy(0.2f)
+        success = viewModel.uiState.value as SpreadsheetViewerUiState.Success
+        assertEquals(0.75f, success.fontScale, 0.01f)
 
         tempFile.delete()
     }

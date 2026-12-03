@@ -127,20 +127,36 @@ class DocxViewerViewModelTest {
     }
 
     @Test
-    fun fontScale_increaseAndDecrease_boundedProperly() = testScope.runTest {
+    fun fontScale_pinchAndToggleZoom_boundedProperly() = testScope.runTest {
         val tempFile = File.createTempFile("test_doc", ".docx")
         val repo = FakeOfficeRepository(fakeDocument)
         val viewModel = DocxViewerViewModel(tempFile.absolutePath, repo)
 
         advanceUntilIdle()
 
-        viewModel.increaseFontScale()
+        viewModel.scaleFontBy(1.25f)
         val scaledUp = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
-        assertTrue(scaledUp > 1.0f)
+        assertEquals(1.25f, scaledUp, 0.01f)
 
-        viewModel.decreaseFontScale()
-        val scaledDown = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
-        assertEquals(1.0f, scaledDown, 0.01f)
+        viewModel.scaleFontBy(5.0f)
+        val clampedUp = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
+        assertEquals(2.0f, clampedUp, 0.01f)
+
+        viewModel.resetFontScale()
+        val resetScale = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
+        assertEquals(1.0f, resetScale, 0.01f)
+
+        viewModel.toggleZoom()
+        val toggledIn = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
+        assertEquals(1.35f, toggledIn, 0.01f)
+
+        viewModel.toggleZoom()
+        val toggledOut = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
+        assertEquals(1.0f, toggledOut, 0.01f)
+
+        viewModel.scaleFontBy(0.2f)
+        val clampedDown = (viewModel.uiState.value as DocxViewerUiState.Success).fontScale
+        assertEquals(0.75f, clampedDown, 0.01f)
 
         tempFile.delete()
     }

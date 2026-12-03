@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +73,8 @@ import coil.compose.AsyncImage
 import com.krisna.an1adz.core.office.docx.TextRun
 import com.krisna.an1adz.core.office.pptx.PptxElement
 import com.krisna.an1adz.core.office.pptx.PptxSlide
+import com.krisna.an1adz.ui.components.twoFingerPinchToZoom
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,6 +164,8 @@ fun PptxViewerScreen(
                     fontScale = state.fontScale,
                     onNext = { viewModel.nextSlide() },
                     onPrev = { viewModel.previousSlide() },
+                    onScaleFont = { viewModel.scaleFontBy(it) },
+                    onToggleZoom = { viewModel.toggleZoom() },
                     onExit = { viewModel.togglePresenterMode() }
                 )
             } else {
@@ -173,8 +175,9 @@ fun PptxViewerScreen(
                     onNext = { viewModel.nextSlide() },
                     onPrev = { viewModel.previousSlide() },
                     onGoToSlide = { viewModel.goToSlide(it) },
-                    onIncreaseFont = { viewModel.increaseFontScale() },
-                    onDecreaseFont = { viewModel.decreaseFontScale() },
+                    onScaleFont = { viewModel.scaleFontBy(it) },
+                    onToggleZoom = { viewModel.toggleZoom() },
+                    onResetZoom = { viewModel.resetFontScale() },
                     onTogglePresenter = { viewModel.togglePresenterMode() },
                     onToggleOverview = { viewModel.toggleOverview() },
                     onExportPdf = { viewModel.exportToPdf() }
@@ -192,8 +195,9 @@ private fun NormalModeView(
     onNext: () -> Unit,
     onPrev: () -> Unit,
     onGoToSlide: (Int) -> Unit,
-    onIncreaseFont: () -> Unit,
-    onDecreaseFont: () -> Unit,
+    onScaleFont: (Float) -> Unit,
+    onToggleZoom: () -> Unit,
+    onResetZoom: () -> Unit,
     onTogglePresenter: () -> Unit,
     onToggleOverview: () -> Unit,
     onExportPdf: () -> Unit
@@ -228,24 +232,6 @@ private fun NormalModeView(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = onDecreaseFont,
-                        enabled = state.fontScale > 0.75f
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ZoomOut,
-                            contentDescription = "Perkecil Huruf"
-                        )
-                    }
-                    IconButton(
-                        onClick = onIncreaseFont,
-                        enabled = state.fontScale < 1.75f
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ZoomIn,
-                            contentDescription = "Perbesar Huruf"
-                        )
-                    }
                     IconButton(onClick = onToggleOverview) {
                         Icon(
                             imageVector = Icons.Default.GridView,
@@ -296,6 +282,10 @@ private fun NormalModeView(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .twoFingerPinchToZoom(
+                        onZoomChange = onScaleFont,
+                        onDoubleTap = onToggleZoom
+                    )
                     .pointerInput(state.currentSlideIndex) {
                         var dragOffsetX = 0f
                         detectHorizontalDragGestures(
@@ -317,6 +307,7 @@ private fun NormalModeView(
                     slide = currentSlide,
                     totalSlides = state.presentation.totalSlides,
                     fontScale = state.fontScale,
+                    onResetZoom = onResetZoom,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -353,6 +344,7 @@ private fun SlideCard(
     slide: PptxSlide,
     totalSlides: Int,
     fontScale: Float = 1.0f,
+    onResetZoom: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     isDarkTheme: Boolean = false
 ) {
@@ -404,16 +396,19 @@ private fun SlideCard(
                     }
                 }
 
-                if (fontScale != 1.0f) {
+                if (abs(fontScale - 1.0f) > 0.03f) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = if (onResetZoom != null) {
+                            Modifier.clickable { onResetZoom() }
+                        } else Modifier
                     ) {
                         Text(
                             text = "${(fontScale * 100).toInt()}%",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -632,12 +627,18 @@ private fun PresenterModeView(
     fontScale: Float = 1.0f,
     onNext: () -> Unit,
     onPrev: () -> Unit,
+    onScaleFont: (Float) -> Unit,
+    onToggleZoom: () -> Unit,
     onExit: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .twoFingerPinchToZoom(
+                onZoomChange = onScaleFont,
+                onDoubleTap = onToggleZoom
+            )
             .pointerInput(slideIndex) {
                 var dragOffsetX = 0f
                 detectHorizontalDragGestures(

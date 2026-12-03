@@ -25,8 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import com.krisna.an1adz.core.office.spreadsheet.SpreadsheetCell
 import com.krisna.an1adz.core.office.spreadsheet.SpreadsheetRow
 import com.krisna.an1adz.core.office.spreadsheet.SpreadsheetSheet
+import com.krisna.an1adz.ui.components.twoFingerPinchToZoom
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,23 +129,22 @@ fun SpreadsheetViewerScreen(
                 actions = {
                     if (uiState is SpreadsheetViewerUiState.Success) {
                         val success = uiState as SpreadsheetViewerUiState.Success
-                        IconButton(
-                            onClick = { viewModel.decreaseFontScale() },
-                            enabled = success.fontScale > 0.8f
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ZoomOut,
-                                contentDescription = "Perkecil Huruf"
-                            )
-                        }
-                        IconButton(
-                            onClick = { viewModel.increaseFontScale() },
-                            enabled = success.fontScale < 1.75f
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ZoomIn,
-                                contentDescription = "Perbesar Huruf"
-                            )
+                        if (abs(success.fontScale - 1.0f) > 0.03f) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .clickable { viewModel.resetFontScale() }
+                            ) {
+                                Text(
+                                    text = "${(success.fontScale * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                         IconButton(onClick = { viewModel.toggleSearch() }) {
                             Icon(
@@ -232,7 +231,8 @@ fun SpreadsheetViewerScreen(
                         onSelectSheet = { viewModel.selectSheet(it) },
                         onSelectCell = { viewModel.selectCell(it) },
                         onSearchQueryChange = { viewModel.setSearchQuery(it) },
-                        onCloseSearch = { viewModel.toggleSearch() }
+                        onCloseSearch = { viewModel.toggleSearch() },
+                        onScaleFont = { viewModel.scaleFontBy(it) }
                     )
                 }
             }
@@ -246,7 +246,8 @@ private fun SpreadsheetContent(
     onSelectSheet: (Int) -> Unit,
     onSelectCell: (SpreadsheetCell?) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onCloseSearch: () -> Unit
+    onCloseSearch: () -> Unit,
+    onScaleFont: (Float) -> Unit
 ) {
     val activeSheet = state.document.sheets.getOrNull(state.currentSheetIndex) ?: state.document.sheets.firstOrNull()
 
@@ -322,7 +323,8 @@ private fun SpreadsheetContent(
                 fontScale = state.fontScale,
                 searchQuery = state.searchQuery,
                 selectedCell = state.selectedCell,
-                onCellClick = onSelectCell
+                onCellClick = onSelectCell,
+                onScaleFont = onScaleFont
             )
         }
     }
@@ -370,7 +372,8 @@ private fun SpreadsheetTableGrid(
     fontScale: Float,
     searchQuery: String,
     selectedCell: SpreadsheetCell?,
-    onCellClick: (SpreadsheetCell) -> Unit
+    onCellClick: (SpreadsheetCell) -> Unit,
+    onScaleFont: (Float) -> Unit
 ) {
     val horizontalScrollState = rememberScrollState()
     val cellWidth = (110.dp.value * fontScale).dp.coerceIn(80.dp, 200.dp)
@@ -381,6 +384,7 @@ private fun SpreadsheetTableGrid(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .twoFingerPinchToZoom(onZoomChange = onScaleFont)
             .horizontalScroll(horizontalScrollState)
     ) {
         Row(

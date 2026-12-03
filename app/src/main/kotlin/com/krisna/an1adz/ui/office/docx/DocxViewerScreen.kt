@@ -3,6 +3,7 @@ package com.krisna.an1adz.ui.office.docx
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,6 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +70,9 @@ import com.krisna.an1adz.core.office.docx.DocxDocument
 import com.krisna.an1adz.core.office.docx.DocxElement
 import com.krisna.an1adz.core.office.docx.TableRow
 import com.krisna.an1adz.core.office.docx.TextRun
+import com.krisna.an1adz.ui.components.twoFingerPinchToZoom
 import com.krisna.an1adz.ui.preview.PdfReadingMode
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -145,23 +146,22 @@ fun DocxViewerScreen(
                 actions = {
                     if (uiState is DocxViewerUiState.Success) {
                         val successState = uiState as DocxViewerUiState.Success
-                        IconButton(
-                            onClick = { viewModel.decreaseFontScale() },
-                            enabled = successState.fontScale > 0.75f
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ZoomOut,
-                                contentDescription = "Perkecil Huruf"
-                            )
-                        }
-                        IconButton(
-                            onClick = { viewModel.increaseFontScale() },
-                            enabled = successState.fontScale < 1.75f
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ZoomIn,
-                                contentDescription = "Perbesar Huruf"
-                            )
+                        if (abs(successState.fontScale - 1.0f) > 0.03f) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .clickable { viewModel.resetFontScale() }
+                            ) {
+                                Text(
+                                    text = "${(successState.fontScale * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                         IconButton(
                             onClick = {
@@ -275,6 +275,8 @@ fun DocxViewerScreen(
                         isSearching = state.isSearching,
                         onSearchQueryChange = { viewModel.setSearchQuery(it) },
                         onCloseSearch = { viewModel.toggleSearch() },
+                        onScaleFont = { viewModel.scaleFontBy(it) },
+                        onToggleZoom = { viewModel.toggleZoom() },
                         textColor = textColor,
                         surfaceColor = surfaceColor,
                         borderColor = borderColor
@@ -293,6 +295,8 @@ private fun DocxContent(
     isSearching: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
+    onScaleFont: (Float) -> Unit,
+    onToggleZoom: () -> Unit,
     textColor: Color,
     surfaceColor: Color,
     borderColor: Color
@@ -343,6 +347,10 @@ private fun DocxContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .twoFingerPinchToZoom(
+                    onZoomChange = onScaleFont,
+                    onDoubleTap = onToggleZoom
+                )
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

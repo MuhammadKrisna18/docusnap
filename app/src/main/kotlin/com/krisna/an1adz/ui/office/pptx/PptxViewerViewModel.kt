@@ -94,18 +94,19 @@ class PptxViewerViewModel(
         }
     }
 
-    fun increaseFontScale() {
+    fun scaleFontBy(factor: Float) {
         _uiState.update { current ->
             if (current is PptxViewerUiState.Success) {
-                current.copy(fontScale = (current.fontScale + 0.15f).coerceAtMost(1.8f))
+                current.copy(fontScale = (current.fontScale * factor).coerceIn(0.75f, 2.0f))
             } else current
         }
     }
 
-    fun decreaseFontScale() {
+    fun toggleZoom() {
         _uiState.update { current ->
             if (current is PptxViewerUiState.Success) {
-                current.copy(fontScale = (current.fontScale - 0.15f).coerceAtLeast(0.75f))
+                val target = if (kotlin.math.abs(current.fontScale - 1.0f) > 0.05f) 1.0f else 1.35f
+                current.copy(fontScale = target)
             } else current
         }
     }

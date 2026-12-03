@@ -144,35 +144,36 @@ class PptxViewerViewModelTest {
     }
 
     @Test
-    fun fontScale_increaseAndDecrease_boundedProperly() = testScope.runTest {
+    fun fontScale_pinchAndToggleZoom_boundedProperly() = testScope.runTest {
         val tempFile = File.createTempFile("test_pres", ".pptx")
         val repo = FakeOfficeRepository(fakePresentation)
         val viewModel = PptxViewerViewModel(tempFile.absolutePath, repo)
 
         advanceUntilIdle()
 
-        viewModel.increaseFontScale()
+        viewModel.scaleFontBy(1.2f)
         var success = viewModel.uiState.value as PptxViewerUiState.Success
-        assertEquals(1.15f, success.fontScale, 0.01f)
+        assertEquals(1.2f, success.fontScale, 0.01f)
 
-        viewModel.increaseFontScale()
-        viewModel.increaseFontScale()
-        viewModel.increaseFontScale()
-        viewModel.increaseFontScale()
-        viewModel.increaseFontScale()
-        viewModel.increaseFontScale()
+        viewModel.scaleFontBy(5.0f)
         success = viewModel.uiState.value as PptxViewerUiState.Success
-        assertTrue(success.fontScale <= 1.8f)
+        assertEquals(2.0f, success.fontScale, 0.01f)
 
         viewModel.resetFontScale()
         success = viewModel.uiState.value as PptxViewerUiState.Success
         assertEquals(1.0f, success.fontScale, 0.001f)
 
-        viewModel.decreaseFontScale()
-        viewModel.decreaseFontScale()
-        viewModel.decreaseFontScale()
+        viewModel.toggleZoom()
         success = viewModel.uiState.value as PptxViewerUiState.Success
-        assertTrue(success.fontScale >= 0.75f)
+        assertEquals(1.35f, success.fontScale, 0.01f)
+
+        viewModel.toggleZoom()
+        success = viewModel.uiState.value as PptxViewerUiState.Success
+        assertEquals(1.0f, success.fontScale, 0.01f)
+
+        viewModel.scaleFontBy(0.2f)
+        success = viewModel.uiState.value as PptxViewerUiState.Success
+        assertEquals(0.75f, success.fontScale, 0.01f)
 
         tempFile.delete()
     }

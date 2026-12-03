@@ -86,18 +86,18 @@ class SpreadsheetViewerViewModel(
         }
     }
 
-    fun increaseFontScale() {
+    fun scaleFontBy(factor: Float) {
         _uiState.update { current ->
             if (current is SpreadsheetViewerUiState.Success) {
-                current.copy(fontScale = (current.fontScale + 0.15f).coerceAtMost(1.8f))
+                current.copy(fontScale = (current.fontScale * factor).coerceIn(0.75f, 2.0f))
             } else current
         }
     }
 
-    fun decreaseFontScale() {
+    fun resetFontScale() {
         _uiState.update { current ->
             if (current is SpreadsheetViewerUiState.Success) {
-                current.copy(fontScale = (current.fontScale - 0.15f).coerceAtLeast(0.75f))
+                current.copy(fontScale = 1.0f)
             } else current
         }
     }
