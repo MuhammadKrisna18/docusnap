@@ -8,6 +8,8 @@ import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 interface PdfPreviewRenderer {
     suspend fun renderPages(pdfFile: File): Result<List<Bitmap>>
@@ -20,10 +22,17 @@ class DefaultPdfPreviewRenderer : PdfPreviewRenderer {
             val fileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             val pdfRenderer = PdfRenderer(fileDescriptor)
             val bitmaps = mutableListOf<Bitmap>()
+            val totalPages = pdfRenderer.pageCount
+            val maxTargetDimension = if (totalPages > 15) 1280f else 1800f
 
-            for (i in 0 until pdfRenderer.pageCount) {
+            for (i in 0 until totalPages) {
                 val page = pdfRenderer.openPage(i)
-                val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                val baseMax = max(page.width, page.height).coerceAtLeast(1)
+                val scale = (maxTargetDimension / baseMax.toFloat()).coerceIn(1.5f, 3.0f)
+                val targetWidth = (page.width * scale).roundToInt().coerceAtLeast(1)
+                val targetHeight = (page.height * scale).roundToInt().coerceAtLeast(1)
+
+                val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
                 canvas.drawColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -37,4 +46,3 @@ class DefaultPdfPreviewRenderer : PdfPreviewRenderer {
         }
     }
 }
-

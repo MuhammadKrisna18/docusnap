@@ -2,8 +2,8 @@ package com.krisna.an1adz.core.pdf
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
@@ -29,7 +29,10 @@ class DefaultPdfGenerator : PdfGenerator {
     companion object {
         private const val PAGE_WIDTH = 595
         private const val PAGE_HEIGHT = 842
+        private const val LANDSCAPE_WIDTH = 842
+        private const val LANDSCAPE_HEIGHT = 595
         private const val MARGIN = 40f
+        private const val IMAGE_MARGIN = 12f
     }
 
     override suspend fun generateFromBitmaps(bitmaps: List<Bitmap>, outputFile: File): Result<File> =
@@ -43,14 +46,22 @@ class DefaultPdfGenerator : PdfGenerator {
                 }
 
                 bitmaps.forEachIndexed { index, bitmap ->
-                    val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, index + 1).create()
+                    val isLandscape = bitmap.width > bitmap.height
+                    val targetPageWidth = if (isLandscape) LANDSCAPE_WIDTH else PAGE_WIDTH
+                    val targetPageHeight = if (isLandscape) LANDSCAPE_HEIGHT else PAGE_HEIGHT
+
+                    val pageInfo = PdfDocument.PageInfo.Builder(
+                        targetPageWidth,
+                        targetPageHeight,
+                        index + 1
+                    ).create()
                     val page = document.startPage(pageInfo)
                     val canvas = page.canvas
 
                     canvas.drawColor(Color.WHITE)
 
-                    val maxTargetWidth = PAGE_WIDTH - (MARGIN * 2)
-                    val maxTargetHeight = PAGE_HEIGHT - (MARGIN * 2)
+                    val maxTargetWidth = targetPageWidth - (IMAGE_MARGIN * 2f)
+                    val maxTargetHeight = targetPageHeight - (IMAGE_MARGIN * 2f)
 
                     val scale = minOf(
                         maxTargetWidth / bitmap.width.toFloat(),
@@ -60,17 +71,15 @@ class DefaultPdfGenerator : PdfGenerator {
                     val scaledWidth = bitmap.width * scale
                     val scaledHeight = bitmap.height * scale
 
-                    val left = (PAGE_WIDTH - scaledWidth) / 2f
-                    val top = (PAGE_HEIGHT - scaledHeight) / 2f
+                    val left = (targetPageWidth - scaledWidth) / 2f
+                    val top = (targetPageHeight - scaledHeight) / 2f
 
-                    val destRect = Rect(
-                        left.toInt(),
-                        top.toInt(),
-                        (left + scaledWidth).toInt(),
-                        (top + scaledHeight).toInt()
-                    )
+                    val matrix = Matrix().apply {
+                        postScale(scale, scale)
+                        postTranslate(left, top)
+                    }
 
-                    canvas.drawBitmap(bitmap, null, destRect, paint)
+                    canvas.drawBitmap(bitmap, matrix, paint)
                     document.finishPage(page)
                 }
 

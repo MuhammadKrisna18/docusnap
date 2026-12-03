@@ -73,7 +73,7 @@ class DefaultScanFilterProcessor : ScanFilterProcessor {
         }
 
         bgMapFull.recycle()
-        return output
+        return applyCrispSharpen(output, strength = 0.45f)
     }
 
     private fun processColorEnhanced(src: Bitmap): Bitmap {
@@ -121,6 +121,75 @@ class DefaultScanFilterProcessor : ScanFilterProcessor {
         }
 
         bgMapFull.recycle()
+        return applyCrispSharpen(output, strength = 0.35f)
+    }
+
+    private fun applyCrispSharpen(src: Bitmap, strength: Float): Bitmap {
+        val width = src.width
+        val height = src.height
+        if (width < 3 || height < 3) return src
+
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val stripHeight = min(256, height)
+        val prevRow = IntArray(width)
+        val currRow = IntArray(width)
+        val nextRow = IntArray(width)
+        val outPixels = IntArray(width * stripHeight)
+
+        var y = 0
+        while (y < height) {
+            val currentStripH = min(stripHeight, height - y)
+            val blockStartY = max(0, y - 1)
+            val blockEndY = min(height - 1, y + currentStripH)
+            val blockH = blockEndY - blockStartY + 1
+            val blockPixels = IntArray(width * blockH)
+            src.getPixels(blockPixels, 0, width, 0, blockStartY, width, blockH)
+
+            for (localY in 0 until currentStripH) {
+                val globalY = y + localY
+                val rowIdx = globalY - blockStartY
+                val prevIdx = max(0, rowIdx - 1) * width
+                val currIdx = rowIdx * width
+                val nextIdx = min(blockH - 1, rowIdx + 1) * width
+
+                System.arraycopy(blockPixels, prevIdx, prevRow, 0, width)
+                System.arraycopy(blockPixels, currIdx, currRow, 0, width)
+                System.arraycopy(blockPixels, nextIdx, nextRow, 0, width)
+
+                val outOffset = localY * width
+                for (x in 0 until width) {
+                    val c = currRow[x]
+                    if (x == 0 || x == width - 1 || globalY == 0 || globalY == height - 1) {
+                        outPixels[outOffset + x] = c
+                        continue
+                    }
+
+                    val l = currRow[x - 1]
+                    val r = currRow[x + 1]
+                    val t = prevRow[x]
+                    val b = nextRow[x]
+
+                    val cR = (c shr 16) and 0xFF
+                    val cG = (c shr 8) and 0xFF
+                    val cB = c and 0xFF
+
+                    val avgR = (((l shr 16) and 0xFF) + ((r shr 16) and 0xFF) + ((t shr 16) and 0xFF) + ((b shr 16) and 0xFF)) shr 2
+                    val avgG = (((l shr 8) and 0xFF) + ((r shr 8) and 0xFF) + ((t shr 8) and 0xFF) + ((b shr 8) and 0xFF)) shr 2
+                    val avgB = ((l and 0xFF) + (r and 0xFF) + (t and 0xFF) + (b and 0xFF)) shr 2
+
+                    val outR = (cR + ((cR - avgR) * strength)).toInt().coerceIn(0, 255)
+                    val outG = (cG + ((cG - avgG) * strength)).toInt().coerceIn(0, 255)
+                    val outB = (cB + ((cB - avgB) * strength)).toInt().coerceIn(0, 255)
+
+                    outPixels[outOffset + x] = (0xFF shl 24) or (outR shl 16) or (outG shl 8) or outB
+                }
+            }
+
+            output.setPixels(outPixels, 0, width, 0, y, width, currentStripH)
+            y += currentStripH
+        }
+
+        src.recycle()
         return output
     }
 
@@ -139,8 +208,8 @@ class DefaultScanFilterProcessor : ScanFilterProcessor {
     }
 
     private fun createIlluminationMap(src: Bitmap, targetW: Int, targetH: Int): Bitmap {
-        val thumbW = 160
-        val thumbH = max(1, (160f * targetH / targetW).toInt())
+        val thumbW = 240
+        val thumbH = max(1, (240f * targetH / targetW).toInt())
         val thumb = Bitmap.createScaledBitmap(src, thumbW, thumbH, true)
 
         val thumbPixels = IntArray(thumbW * thumbH)

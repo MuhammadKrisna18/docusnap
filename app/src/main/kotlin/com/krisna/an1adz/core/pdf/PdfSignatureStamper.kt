@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -14,6 +16,7 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 interface PdfSignatureStamper {
     suspend fun stampSignature(
@@ -44,34 +47,40 @@ class DefaultPdfSignatureStamper : PdfSignatureStamper {
 
             val validTargetPage = pageIndex.coerceIn(0, max(0, pdfRenderer.pageCount - 1))
 
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+
             for (i in 0 until pdfRenderer.pageCount) {
                 val page = pdfRenderer.openPage(i)
                 val pageWidth = page.width
                 val pageHeight = page.height
+                val baseMax = max(pageWidth, pageHeight).coerceAtLeast(1)
+                val renderScale = (1654f / baseMax.toFloat()).coerceIn(1.5f, 2.5f)
+                val renderWidth = (pageWidth * renderScale).roundToInt().coerceAtLeast(1)
+                val renderHeight = (pageHeight * renderScale).roundToInt().coerceAtLeast(1)
 
-                val pageBitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
+                val pageBitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(pageBitmap)
                 canvas.drawColor(Color.WHITE)
                 page.render(pageBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
 
                 if (i == validTargetPage) {
-                    val maxSigW = pageWidth * 0.35f
-                    val maxSigH = pageHeight * 0.15f
+                    val maxSigW = renderWidth * 0.35f
+                    val maxSigH = renderHeight * 0.15f
                     val scale = min(maxSigW / sigBitmap.width, maxSigH / sigBitmap.height)
                     val sigW = (sigBitmap.width * scale).toInt()
                     val sigH = (sigBitmap.height * scale).toInt()
 
                     val scaledSig = Bitmap.createScaledBitmap(sigBitmap, max(1, sigW), max(1, sigH), true)
 
-                    val margin = 32f
+                    val margin = 32f * renderScale
                     val x = when (alignment) {
                         SignatureAlignment.BOTTOM_LEFT -> margin
-                        SignatureAlignment.BOTTOM_CENTER -> (pageWidth - sigW) / 2f
-                        SignatureAlignment.BOTTOM_RIGHT -> pageWidth - sigW - margin
+                        SignatureAlignment.BOTTOM_CENTER -> (renderWidth - sigW) / 2f
+                        SignatureAlignment.BOTTOM_RIGHT -> renderWidth - sigW - margin
                     }
-                    val y = pageHeight - sigH - margin
+                    val y = renderHeight - sigH - margin
 
-                    canvas.drawBitmap(scaledSig, x, y, null)
+                    canvas.drawBitmap(scaledSig, x, y, paint)
                     if (scaledSig != sigBitmap) {
                         scaledSig.recycle()
                     }
@@ -79,7 +88,10 @@ class DefaultPdfSignatureStamper : PdfSignatureStamper {
 
                 val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, i + 1).create()
                 val newPage = pdfDocument.startPage(pageInfo)
-                newPage.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
+                val matrix = Matrix().apply {
+                    setScale(pageWidth.toFloat() / renderWidth.toFloat(), pageHeight.toFloat() / renderHeight.toFloat())
+                }
+                newPage.canvas.drawBitmap(pageBitmap, matrix, paint)
                 pdfDocument.finishPage(newPage)
 
                 pageBitmap.recycle()
