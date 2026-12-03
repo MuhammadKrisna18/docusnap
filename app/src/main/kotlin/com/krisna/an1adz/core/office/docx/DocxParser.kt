@@ -105,12 +105,14 @@ class DocxParser {
         var currentPStyle: String? = null
         var currentAlignment = DocxAlignment.LEFT
         var isCurrentBullet = false
+        var currentIndentLevel = 0
 
         var isBold = false
         var isItalic = false
         var isUnderline = false
         var isStrike = false
         var colorHex: String? = null
+        var fontSizeSp: Float? = null
 
         val currentParagraphRuns = mutableListOf<TextRun>()
         val currentTableRowCells = mutableListOf<TableCell>()
@@ -130,6 +132,9 @@ class DocxParser {
                                 currentPStyle = null
                                 currentAlignment = DocxAlignment.LEFT
                                 isCurrentBullet = false
+                                currentIndentLevel = 0
+                            } else if (inTableCell && currentTableCellText.isNotEmpty()) {
+                                currentTableCellText.append("\n")
                             }
                         }
                         "pStyle" -> {
@@ -146,6 +151,11 @@ class DocxParser {
                         }
                         "numPr" -> {
                             isCurrentBullet = true
+                        }
+                        "ilvl" -> {
+                            if (isCurrentBullet) {
+                                currentIndentLevel = parser.getAttributeValue(null, "val")?.toIntOrNull() ?: 0
+                            }
                         }
                         "tbl" -> {
                             inTable = true
@@ -166,6 +176,7 @@ class DocxParser {
                             isUnderline = false
                             isStrike = false
                             colorHex = null
+                            fontSizeSp = null
                         }
                         "rPr" -> {
                             inRunProperties = true
@@ -199,6 +210,28 @@ class DocxParser {
                                 colorHex = parser.getAttributeValue(null, "val")
                             }
                         }
+                        "sz" -> {
+                            if (inRunProperties) {
+                                val szHalfPoints = parser.getAttributeValue(null, "val")?.toFloatOrNull()
+                                if (szHalfPoints != null && szHalfPoints > 0f) {
+                                    fontSizeSp = (szHalfPoints / 2f).coerceIn(7f, 48f)
+                                }
+                            }
+                        }
+                        "br" -> {
+                            if (inParagraph) {
+                                currentParagraphRuns.add(TextRun(text = "\n"))
+                            } else if (inTableCell) {
+                                currentTableCellText.append("\n")
+                            }
+                        }
+                        "tab" -> {
+                            if (inParagraph) {
+                                currentParagraphRuns.add(TextRun(text = "    "))
+                            } else if (inTableCell) {
+                                currentTableCellText.append("  ")
+                            }
+                        }
                         "blip" -> {
                             val embedId = parser.getAttributeValue(null, "embed")
                             if (embedId != null) {
@@ -227,7 +260,8 @@ class DocxParser {
                                         isItalic = isItalic,
                                         isUnderline = isUnderline,
                                         isStrike = isStrike,
-                                        colorHex = colorHex
+                                        colorHex = colorHex,
+                                        fontSizeSp = fontSizeSp
                                     )
                                 )
                             }
@@ -255,7 +289,8 @@ class DocxParser {
                                             DocxElement.Paragraph(
                                                 runs = currentParagraphRuns.toList(),
                                                 alignment = currentAlignment,
-                                                isBullet = isCurrentBullet
+                                                isBullet = isCurrentBullet,
+                                                indentLevel = currentIndentLevel
                                             )
                                         )
                                     }

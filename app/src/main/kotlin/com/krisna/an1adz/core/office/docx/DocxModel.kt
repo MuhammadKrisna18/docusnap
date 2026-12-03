@@ -18,7 +18,8 @@ sealed interface DocxElement {
     data class Paragraph(
         val runs: List<TextRun>,
         val alignment: DocxAlignment = DocxAlignment.LEFT,
-        val isBullet: Boolean = false
+        val isBullet: Boolean = false,
+        val indentLevel: Int = 0
     ) : DocxElement
 
     data class Table(
@@ -52,7 +53,8 @@ data class TextRun(
     val isItalic: Boolean = false,
     val isUnderline: Boolean = false,
     val isStrike: Boolean = false,
-    val colorHex: String? = null
+    val colorHex: String? = null,
+    val fontSizeSp: Float? = null
 )
 
 data class TableRow(
