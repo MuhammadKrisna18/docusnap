@@ -505,6 +505,47 @@ private fun SlideCard(
                                 )
                             }
                         }
+                        is PptxElement.Table -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(8.dp))
+                            ) {
+                                element.rows.forEachIndexed { rIdx, row ->
+                                    val isHeader = rIdx == 0
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                if (isHeader) {
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                                } else if (rIdx % 2 == 0) {
+                                                    borderColor.copy(alpha = 0.2f)
+                                                } else {
+                                                    Color.Transparent
+                                                }
+                                            )
+                                    ) {
+                                        row.forEach { cell ->
+                                            Text(
+                                                text = cell,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontSize = (12.5.sp.value * fontScale).sp,
+                                                    lineHeight = (18.sp.value * fontScale).sp
+                                                ),
+                                                fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
+                                                color = textColor,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .border(0.5.dp, borderColor)
+                                                    .padding(8.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

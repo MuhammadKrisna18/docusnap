@@ -11,8 +11,8 @@ android {
     applicationId = "com.krisna.an1adz"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "1.2.1"
+    versionCode = 9
+    versionName = "1.3.0"
   }
 
   signingConfigs {

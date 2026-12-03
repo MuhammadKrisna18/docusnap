@@ -144,6 +144,7 @@ class PptxParser {
     ): PptxSlide {
         val elements = mutableListOf<PptxElement>()
         var slideTitle: String? = null
+        var backgroundColorHex: String? = null
 
         val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = true
@@ -152,9 +153,17 @@ class PptxParser {
 
         var eventType = parser.eventType
 
+        var inBackground = false
         var inShape = false
         var isTitleShape = false
         var isSubtitleShape = false
+
+        var inTable = false
+        var inTableRow = false
+        var inTableCell = false
+        val currentTableRows = mutableListOf<List<String>>()
+        val currentTableRowCells = mutableListOf<String>()
+        val currentTableCellText = StringBuilder()
 
         var inParagraph = false
         var isBulletParagraph = false
@@ -164,6 +173,7 @@ class PptxParser {
         var isUnderline = false
         var isStrike = false
         var colorHex: String? = null
+        var fontSizeSp: Float? = null
 
         val currentParagraphRuns = mutableListOf<TextRun>()
 
@@ -173,10 +183,29 @@ class PptxParser {
             when (eventType) {
                 XmlPullParser.START_TAG -> {
                     when (tagName) {
+                        "bg" -> {
+                            inBackground = true
+                        }
                         "sp" -> {
                             inShape = true
                             isTitleShape = false
                             isSubtitleShape = false
+                        }
+                        "tbl" -> {
+                            inTable = true
+                            currentTableRows.clear()
+                        }
+                        "tr" -> {
+                            if (inTable) {
+                                inTableRow = true
+                                currentTableRowCells.clear()
+                            }
+                        }
+                        "tc" -> {
+                            if (inTableRow) {
+                                inTableCell = true
+                                currentTableCellText.clear()
+                            }
                         }
                         "cNvPr" -> {
                             val nameAttr = parser.getAttributeValue(null, "name")?.lowercase() ?: ""
@@ -196,9 +225,15 @@ class PptxParser {
                             }
                         }
                         "p" -> {
-                            inParagraph = true
-                            isBulletParagraph = false
-                            currentParagraphRuns.clear()
+                            if (inTableCell) {
+                                if (currentTableCellText.isNotEmpty()) {
+                                    currentTableCellText.append("\n")
+                                }
+                            } else {
+                                inParagraph = true
+                                isBulletParagraph = false
+                                currentParagraphRuns.clear()
+                            }
                         }
                         "pPr" -> {
                             val lvl = parser.getAttributeValue(null, "lvl")?.toIntOrNull() ?: 0
@@ -219,6 +254,7 @@ class PptxParser {
                             isUnderline = false
                             isStrike = false
                             colorHex = null
+                            fontSizeSp = null
                         }
                         "rPr" -> {
                             val bVal = parser.getAttributeValue(null, "b")
@@ -230,12 +266,20 @@ class PptxParser {
                             val strikeVal = parser.getAttributeValue(null, "strike")
                             isStrike = strikeVal != null && strikeVal != "noStrike"
                             val szVal = parser.getAttributeValue(null, "sz")?.toIntOrNull() ?: 0
-                            if (szVal >= 2200 && slideTitle == null && !isSubtitleShape) {
+                            if (szVal > 0) {
+                                fontSizeSp = (szVal / 100f).coerceIn(8f, 48f)
+                            }
+                            if (szVal >= 2200 && slideTitle == null && !isSubtitleShape && !inTable) {
                                 isTitleShape = true
                             }
                         }
                         "srgbClr" -> {
-                            colorHex = parser.getAttributeValue(null, "val")
+                            val hex = parser.getAttributeValue(null, "val")
+                            if (inBackground && backgroundColorHex == null && hex != null) {
+                                backgroundColorHex = hex
+                            } else {
+                                colorHex = hex
+                            }
                         }
                         "blip" -> {
                             val embedId = parser.getAttributeValue(null, "embed")
@@ -251,13 +295,17 @@ class PptxParser {
                             }
                         }
                         "br" -> {
-                            if (inParagraph) {
+                            if (inTableCell) {
+                                currentTableCellText.append("\n")
+                            } else if (inParagraph) {
                                 currentParagraphRuns.add(TextRun(text = "\n"))
                             }
                         }
                         "t" -> {
                             val text = parser.nextText()
-                            if (inParagraph && text.isNotEmpty()) {
+                            if (inTableCell && text.isNotEmpty()) {
+                                currentTableCellText.append(text)
+                            } else if (inParagraph && text.isNotEmpty()) {
                                 currentParagraphRuns.add(
                                     TextRun(
                                         text = text,
@@ -265,7 +313,8 @@ class PptxParser {
                                         isItalic = isItalic,
                                         isUnderline = isUnderline,
                                         isStrike = isStrike,
-                                        colorHex = colorHex
+                                        colorHex = colorHex,
+                                        fontSizeSp = fontSizeSp
                                     )
                                 )
                             }
@@ -309,6 +358,31 @@ class PptxParser {
                                 inParagraph = false
                             }
                         }
+                        "tc" -> {
+                            if (inTableCell) {
+                                currentTableRowCells.add(currentTableCellText.toString().trim())
+                                inTableCell = false
+                            }
+                        }
+                        "tr" -> {
+                            if (inTableRow) {
+                                if (currentTableRowCells.isNotEmpty()) {
+                                    currentTableRows.add(currentTableRowCells.toList())
+                                }
+                                inTableRow = false
+                            }
+                        }
+                        "tbl" -> {
+                            if (inTable) {
+                                if (currentTableRows.isNotEmpty()) {
+                                    elements.add(PptxElement.Table(rows = currentTableRows.toList()))
+                                }
+                                inTable = false
+                            }
+                        }
+                        "bg" -> {
+                            inBackground = false
+                        }
                         "sp" -> {
                             inShape = false
                             isTitleShape = false
@@ -337,7 +411,8 @@ class PptxParser {
         return PptxSlide(
             slideNumber = slideNumber,
             title = slideTitle ?: "Slide $slideNumber",
-            elements = elements
+            elements = elements,
+            backgroundColorHex = backgroundColorHex
         )
     }
 

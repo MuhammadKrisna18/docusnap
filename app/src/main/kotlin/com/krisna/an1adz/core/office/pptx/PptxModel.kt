@@ -14,7 +14,8 @@ data class PptxSlide(
     val slideNumber: Int,
     val title: String?,
     val elements: List<PptxElement>,
-    val notes: String? = null
+    val notes: String? = null,
+    val backgroundColorHex: String? = null
 )
 
 sealed interface PptxElement {
@@ -29,6 +30,10 @@ sealed interface PptxElement {
     data class Paragraph(
         val runs: List<TextRun>,
         val isBullet: Boolean = false
+    ) : PptxElement
+
+    data class Table(
+        val rows: List<List<String>>
     ) : PptxElement
 
     data class Image(

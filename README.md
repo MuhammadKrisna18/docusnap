@@ -12,7 +12,7 @@ Dengan antarmuka yang bersih bernuansa **Putih & Biru Langit**, DocuSnap memberi
 * **Otomatis Merapikan Sudut Kertas (*Auto-Crop*)**: Cukup arahkan kamera ke dokumen di atas meja, aplikasi otomatis mengenali tepi kertas dan meratakan sudut dokumen yang miring seolah-olah dipindai dari mesin scanner profesional.
 * **Penghilang Bayangan Cerdas**: Menghilangkan bayangan tangan atau bayangan lampu ponsel yang menutupi tulisan sehingga dokumen tampak terang merata.
 * **Pemindaian Banyak Halaman Sekaligus**: Pindai berlembar-lembar halaman berturut-turut dalam satu sesi dan gabungkan langsung menjadi satu dokumen PDF yang rapi.
-* **Kualitas Jernih Setara Cetak (300 DPI)**: Hasil tangkapan beresolusi tinggi sehingga teks berukuran kecil sekalipun tetap tajam dan terbaca jelas saat dicetak.
+* **Kualitas Jernih & Tajam Setara Cetak**: Hasil tangkapan beresolusi tinggi dengan penajaman tepian teks (*crisp sharpening*) serta halaman PDF yang otomatis menyesuaikan orientasi potret atau lanskap foto.
 
 ---
 
@@ -33,6 +33,7 @@ Dengan antarmuka yang bersih bernuansa **Putih & Biru Langit**, DocuSnap memberi
 
 ### 📑 4. Pembaca PDF Universal & Pembubuh Tanda Tangan
 * **Buka File PDF dari Mana Saja (*Open with DocuSnap*)**: Langsung buka file PDF dari WhatsApp, Telegram, Gmail, atau File Manager ponsel dengan satu ketukan.
+* **Pinch-to-Zoom Halus & Pratinjau Tajam**: Cubit layar dengan dua jari untuk memperbesar atau ketuk dua kali untuk zoom cepat dengan batas geser yang nyaman tanpa mengganggu scroll halaman.
 * **Mode Baca Nyaman**: Dilengkapi 3 pilihan tema tampilan yang ramah di mata:
   * **Normal**: Tampilan putih bersih yang cerah.
   * **Kertas Sepia**: Nuansa hangat kecokelatan yang menenangkan untuk membaca dokumen panjang.
@@ -44,20 +45,20 @@ Dengan antarmuka yang bersih bernuansa **Putih & Biru Langit**, DocuSnap memberi
 ### 📝 5. Pembaca Dokumen Word (DOCX & DOC) + Konversi ke PDF
 * **Buka Berkas Microsoft Word Secara Mandiri**: Membaca dokumen `.docx` dan `.doc` tanpa perlu menginstal aplikasi kantor yang berat.
 * **Format Teks Rapi**: Menampilkan struktur dokumen dengan elegan, mulai dari judul bab (*heading*), teks tebal (*bold*), miring (*italic*), garis bawah (*underline*), poin peluru (*bullet list*), tabel bergaris, hingga gambar yang disisipkan.
-* **Pengatur Ukuran Huruf (Zoom Text)**: Perbesar atau perkecil ukuran teks bacaan sesuai kenyamanan mata Anda.
+* **Pinch-to-Zoom Dua Jari & Double-Tap**: Cubit layar dengan dua jari untuk memperbesar/memperkecil teks secara mulus dan ketuk dua kali untuk reset cepat.
 * **Pencarian Kata Instan**: Cari kata atau frasa tertentu di dalam dokumen Word dengan penyorotan warna kuning (*highlight*).
-* **Ekspor Word ke PDF**: Ubah dokumen Word Anda menjadi berkas PDF siap cetak dalam satu kali sentuhan tombol.
+* **Ekspor Word ke PDF Berkualitas Publikasi**: Ubah dokumen Word menjadi berkas PDF siap cetak dengan mempertahankan ukuran huruf asli, perataan rata kanan-kiri (*justify*), indentasi daftar, dan tabel bergaya modern.
 
 ---
 
 ### 📊 6. Pembaca Presentasi PowerPoint (PPTX & PPT) + Mode Presenter
 * **Tampilan Slide Responsif & Nyaman**: Tampilan kartu slide yang mengisi layar secara optimal untuk membaca dokumen di ponsel tanpa ruang kosong berlebih.
 * **Deteksi Judul & Struktur Akurat**: Otomatis mengenali judul slide asli, subjudul, dan poin-poin materi dengan hierarki teks yang rapi dan elegan.
-* **Pengatur Ukuran Huruf (Zoom Text)**: Perbesar atau perkecil teks materi presentasi secara fleksibel lewat tombol zoom di bilah atas.
+* **Pinch-to-Zoom Dua Jari & Double-Tap**: Cubit layar dengan dua jari untuk mengatur skala huruf secara alami atau ketuk dua kali untuk zoom cepat.
 * **Navigasi Geser Layar (*Swipe Gestures*) & Bilah Kontrol**: Cukup usap layar ke kiri atau kanan untuk berpindah slide, atau gunakan tombol panah dan slider halaman.
 * **Daftar Slide Cepat (*Overview Grid*)**: Buka kisi ringkasan seluruh slide untuk melompat langsung ke halaman yang diinginkan dalam sekejap.
 * **Mode Presenter Layar Penuh (*Fullscreen*)**: Ubah ponsel Anda menjadi alat presentasi profesional dengan latar hitam imersif dan kontrol sentuh intuitif.
-* **Ekspor Slide ke PDF**: Konversikan seluruh slide presentasi menjadi dokumen PDF berorientasi lanskap yang rapi dan siap bagikan.
+* **Ekspor Slide ke PDF Adaptif**: Konversikan slide menjadi PDF berorientasi lanskap dengan tata letak dua kolom otomatis (teks & gambar), warna latar asli slide, tabel, serta penyesuaian skala teks otomatis (*auto-fit*) agar isi tidak terpotong.
 
 ---
 
@@ -66,7 +67,7 @@ Dengan antarmuka yang bersih bernuansa **Putih & Biru Langit**, DocuSnap memberi
 * **Tampilan Kisi Interaktif (*Interactive Grid*)**: Dilengkapi penunjuk kolom (A, B, C...) dan nomor baris (1, 2, 3...) yang rapi dengan perataan otomatis (angka di kanan, teks di kiri).
 * **Dukungan Banyak Lembar Kerja (*Multi-Sheet Tabs*)**: Beralih antar tab sheet (misal: "Sheet 1", "Laporan Keuangan", "Data Karyawan") dengan satu sentuhan.
 * **Bilah Inspeksi Sel (*Formula Bar*)**: Ketuk sel mana saja untuk membaca nilai atau teks panjang secara utuh di bilah atas tabel.
-* **Pencarian Sel & Skala Huruf**: Cari kata atau angka tertentu dalam spreadsheet dan sesuaikan ukuran huruf tabel sesuai kenyamanan mata.
+* **Pencarian Sel & Pinch-to-Zoom Dua Jari**: Cari kata atau angka tertentu dalam spreadsheet dan cubit layar dengan dua jari untuk memperbesar atau memperkecil skala tabel.
 * **Ekspor Lembar Kerja ke PDF**: Mengonversi lembar spreadsheet menjadi berkas PDF berformat lanskap bergaris tabel rapi dan siap cetak.
 
 ---
